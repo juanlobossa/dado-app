@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+  <defs>
+    <radialGradient id="parch" cx="50%" cy="50%" r="60%">
+      <stop offset="0%" stop-color="#fbf3df"/>
+      <stop offset="100%" stop-color="#e8d4a8"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#parch)"/>
+  <!-- manchas tenues -->
+  <circle cx="80" cy="100" r="40" fill="#d4a574" opacity="0.08"/>
+  <circle cx="320" cy="180" r="60" fill="#8b5a2b" opacity="0.06"/>
+  <circle cx="200" cy="320" r="50" fill="#b8804a" opacity="0.07"/>
+  <circle cx="350" cy="350" r="30" fill="#6b3f1f" opacity="0.05"/>
+</svg>

@@ -1,0 +1,182 @@
+// ============================================================================
+// Prisma schema - SQLite
+// Modelos principales de la aplicación
+// ============================================================================
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Roles soportados: ADMIN, SELLER, CLIENT
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  name      String
+  phone     String?
+  avatar    String?  // ruta relativa en /uploads/avatars
+  role      String   @default("SELLER") // ADMIN | SELLER | CLIENT
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sales        Sale[]
+  logs         ActivityLog[]
+  reservations Reservation[]
+}
+
+model Category {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  products Product[]
+}
+
+model Product {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  price       Float
+  stock       Int      @default(0)
+  lowStock    Int      @default(5) // umbral de alerta
+  image       String?  // ruta relativa en /uploads
+  categoryId  Int?
+  category    Category? @relation(fields: [categoryId], references: [id])
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Mapeo Shopify (para sincronización bidireccional)
+  shopifyProductId       String? @unique
+  shopifyVariantId       String?
+  shopifyInventoryItemId String?
+
+  saleItems   SaleItem[]
+}
+
+model Sale {
+  id            Int       @id @default(autoincrement())
+  code          String    @unique           // ej: B-000123
+  total         Float
+  paymentMethod String                       // CASH | CARD | TRANSFER | YAPE
+  userId        Int
+  user          User      @relation(fields: [userId], references: [id])
+  customerName  String?
+  customerPhone String?
+  createdAt     DateTime  @default(now())
+
+  items         SaleItem[]
+}
+
+// Reservas hechas por clientes (rol CLIENT) o staff sobre una mesa
+model Reservation {
+  id          Int       @id @default(autoincrement())
+  code        String    @unique             // R-000123
+  userId      Int?                            // cliente que la solicitó (si aplica)
+  user        User?     @relation(fields: [userId], references: [id])
+  customerName  String
+  customerEmail String
+  customerPhone String?
+  partySize   Int       @default(2)
+  date        DateTime                        // fecha + hora de inicio
+  durationMin Int       @default(120)         // duración en minutos
+  tableId     Int?                            // mesa asignada (opcional al crear)
+  status      String    @default("PENDING")    // PENDING | CONFIRMED | REJECTED | CANCELLED | COMPLETED
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+// Configuración global key/value (Shopify, SMTP, etc.)
+model Setting {
+  key       String   @id
+  value     String   // JSON string
+  updatedAt DateTime @updatedAt
+}
+
+model SaleItem {
+  id        Int     @id @default(autoincrement())
+  saleId    Int
+  sale      Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId Int
+  product   Product @relation(fields: [productId], references: [id])
+  name      String  // snapshot
+  price     Float   // snapshot
+  qty       Int
+  subtotal  Float
+}
+
+// Plano del local (imagen subida)
+model FloorPlan {
+  id        Int      @id @default(autoincrement())
+  name      String   @default("Plano principal")
+  image     String?  // ruta /uploads
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tables    GameTable[]
+}
+
+// Mesa de juego (draggable)
+model GameTable {
+  id          Int       @id @default(autoincrement())
+  name        String
+  status      String    @default("FREE") // FREE | OCCUPIED | RESERVED
+  x           Float     @default(50)
+  y           Float     @default(50)
+  startTime   DateTime?
+  endTime     DateTime?
+  customer    String?
+  phone       String?
+  notes       String?
+  floorPlanId Int?
+  floorPlan   FloorPlan? @relation(fields: [floorPlanId], references: [id])
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+// Inventario de cartas Magic: The Gathering
+// Cada fila representa una "edición + idioma + foil + condición" con su cantidad.
+model MagicCard {
+  id              Int      @id @default(autoincrement())
+  scryfallId      String                                     // UUID de Scryfall
+  oracleId        String?
+  name            String
+  setCode         String                                      // ej: "neo"
+  setName         String?
+  collectorNumber String?
+  rarity          String?                                     // common | uncommon | rare | mythic
+  manaCost        String?
+  typeLine        String?
+  oracleText      String?
+  imageUrl        String?                                     // normal
+  imageUrlSmall   String?
+  lang            String   @default("en")                     // en, es, ja, ...
+  foil            Boolean  @default(false)
+  condition       String   @default("NM")                     // NM | LP | MP | HP | DMG
+  quantity        Int      @default(1)
+  priceUsd        Float?                                      // precio Scryfall (informativo)
+  priceClp        Int?                                        // precio venta en CLP (manual)
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([scryfallId, foil, condition, lang], name: "uniq_variant")
+  @@index([name])
+  @@index([setCode])
+}
+
+model ActivityLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  user      User?    @relation(fields: [userId], references: [id])
+  action    String
+  entity    String?
+  entityId  String?
+  meta      String?  // JSON string
+  createdAt DateTime @default(now())
+}
