@@ -42,7 +42,7 @@ exports.add = async (req, res, next) => {
   try {
     const { scryfallId, quantity, foil, condition, lang, priceClp, notes } = req.body;
     const card = await svc.addOrIncrement({ scryfallId, quantity, foil, condition, lang, priceClp, notes });
-    activity.log(req.user?.id, 'magic.add', 'MagicCard', card.id, { name: card.name, qty: quantity });
+    activity.logActivity({ userId: req.user?.id, action: 'magic.add', entity: 'MagicCard', entityId: card.id, meta: { name: card.name, qty: quantity } });
     res.status(201).json(card);
   } catch (e) { next(e); }
 };
@@ -57,7 +57,7 @@ exports.update = async (req, res, next) => {
 exports.remove = async (req, res, next) => {
   try {
     await svc.remove(req.params.id);
-    activity.log(req.user?.id, 'magic.remove', 'MagicCard', req.params.id);
+    activity.logActivity({ userId: req.user?.id, action: 'magic.remove', entity: 'MagicCard', entityId: req.params.id });
     res.json({ ok: true });
   } catch (e) { next(e); }
 };
@@ -68,7 +68,7 @@ exports.importCsv = async (req, res, next) => {
     const buf = fs.readFileSync(req.file.path);
     const result = await svc.importCsv(buf);
     fs.unlink(req.file.path, () => {});
-    activity.log(req.user?.id, 'magic.importCsv', 'MagicCard', null, { added: result.added });
+    activity.logActivity({ userId: req.user?.id, action: 'magic.importCsv', entity: 'MagicCard', meta: { added: result.added } });
     res.json(result);
   } catch (e) { next(e); }
 };

@@ -32,6 +32,8 @@
           <NavLink to="/tables" icon="🗺️" label="Mesas / Plano" />
           <NavLink to="/reservations" icon="📅" label="Reservas" />
           <NavLink to="/magic" icon="🃏" label="Cartas Magic" />
+          <NavLink to="/ludoteca" icon="🎲" label="Ludoteca" />
+          <NavLink to="/events" icon="🗓️" label="Eventos" />
         </template>
 
         <template v-if="auth.isAdmin">
@@ -114,6 +116,7 @@ const titles = {
   reservations: 'Reservas',
   'client-reserve': 'Reserva tu mesa',
   backups: 'Backups de la base de datos',
+  events: 'Planificador de Eventos',
   shopify: 'Integración Shopify',
 };
 const pageTitle = computed(() => titles[route.name] || 'La Posada del Dado');

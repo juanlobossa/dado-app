@@ -10,6 +10,7 @@ const productSchema = z.object({
   name: z.string().min(1),
   description: z.string().optional().nullable(),
   price: z.coerce.number().nonnegative(),
+  cost: z.coerce.number().nonnegative().optional().nullable(),
   stock: z.coerce.number().int().nonnegative(),
   lowStock: z.coerce.number().int().nonnegative().optional(),
   categoryId: z.coerce.number().int().optional().nullable(),
@@ -114,6 +115,8 @@ async function importCsv(req, res, next) {
         const name = (row.name || row.nombre || '').trim();
         if (!name) { results.errors.push({ row: i + 2, error: 'name vacío' }); continue; }
         const price = Number(row.price ?? row.precio ?? 0);
+        const costRaw = row.cost ?? row.costo ?? row.neto ?? row.valorNeto;
+        const cost = costRaw != null && costRaw !== '' ? Number(costRaw) : null;
         const stock = parseInt(row.stock ?? '0', 10) || 0;
         const lowStock = parseInt(row.lowStock ?? row.minimo ?? '5', 10) || 5;
         const description = (row.description || row.descripcion || '').toString().trim() || null;
@@ -131,12 +134,12 @@ async function importCsv(req, res, next) {
         if (existing) {
           await prisma.product.update({
             where: { id: existing.id },
-            data: { description, price, stock, lowStock, categoryId, active: true },
+            data: { description, price, cost, stock, lowStock, categoryId, active: true },
           });
           results.updated++;
         } else {
           await prisma.product.create({
-            data: { name, description, price, stock, lowStock, categoryId },
+            data: { name, description, price, cost, stock, lowStock, categoryId },
           });
           results.created++;
         }

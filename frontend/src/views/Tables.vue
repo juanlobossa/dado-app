@@ -32,12 +32,10 @@
         <!-- Mesas -->
         <div
           v-for="t in tables" :key="t.id"
-          class="absolute w-24 h-24 rounded-xl shadow-lg cursor-move flex flex-col items-center justify-center text-white font-semibold text-sm transition-shadow hover:shadow-2xl border-2 border-white/40"
+          class="absolute w-24 h-24 rounded-xl shadow-lg flex flex-col items-center justify-center text-white font-semibold text-sm transition-shadow hover:shadow-2xl border-2 border-white/40 select-none"
           :class="statusBg(t.status)"
-          :style="{ left: t.x + 'px', top: t.y + 'px' }"
-          @mousedown="startDrag($event, t)"
-          @click="openTable(t)"
-          @touchstart.prevent="startDrag($event, t)"
+          :style="{ left: t.x + 'px', top: t.y + 'px', touchAction: 'none', cursor: 'move' }"
+          @pointerdown="startDrag($event, t)"
         >
           <span class="text-2xl">🎲</span>
           <span class="truncate max-w-[80%]">{{ t.name }}</span>
@@ -113,7 +111,6 @@ const form = ref(emptyForm());
 const canvas = ref(null);
 
 let dragState = null;
-let suppressClickUntil = 0;
 
 function emptyForm() {
   return { name: '', status: 'FREE', startTime: '', endTime: '', customer: '', phone: '', notes: '' };
@@ -137,34 +134,29 @@ async function load() {
   tables.value = ts;
 }
 
-// --- Drag & drop ----------------------------------------------------------
-function getPoint(e) {
-  if (e.touches) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
-  return { x: e.clientX, y: e.clientY };
-}
-
+// --- Drag & drop unificado con Pointer Events (mouse + touch + pen) -----
 function startDrag(e, table) {
-  if (e.button === 2) return;
-  const p = getPoint(e);
+  if (e.button === 2) return; // ignora click derecho
+  // Captura el puntero al elemento para garantizar pointermove/up aunque salga
+  try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
   dragState = {
     table,
-    startX: p.x, startY: p.y,
+    pointerId: e.pointerId,
+    startX: e.clientX, startY: e.clientY,
     origX: table.x, origY: table.y,
     moved: false,
+    target: e.currentTarget,
   };
-  window.addEventListener('mousemove', onDrag);
-  window.addEventListener('mouseup', endDrag);
-  window.addEventListener('touchmove', onDrag, { passive: false });
-  window.addEventListener('touchend', endDrag);
+  e.currentTarget.addEventListener('pointermove', onDrag);
+  e.currentTarget.addEventListener('pointerup', endDrag);
+  e.currentTarget.addEventListener('pointercancel', endDrag);
 }
 
 function onDrag(e) {
-  if (!dragState) return;
-  if (e.cancelable) e.preventDefault();
-  const p = getPoint(e);
-  const dx = p.x - dragState.startX;
-  const dy = p.y - dragState.startY;
-  if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragState.moved = true;
+  if (!dragState || e.pointerId !== dragState.pointerId) return;
+  const dx = e.clientX - dragState.startX;
+  const dy = e.clientY - dragState.startY;
+  if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragState.moved = true;
   const rect = canvas.value.getBoundingClientRect();
   const newX = Math.max(0, Math.min(rect.width - 96, dragState.origX + dx));
   const newY = Math.max(0, Math.min(rect.height - 96, dragState.origY + dy));
@@ -172,22 +164,25 @@ function onDrag(e) {
   dragState.table.y = newY;
 }
 
-async function endDrag() {
-  window.removeEventListener('mousemove', onDrag);
-  window.removeEventListener('mouseup', endDrag);
-  window.removeEventListener('touchmove', onDrag);
-  window.removeEventListener('touchend', endDrag);
+async function endDrag(e) {
+  if (!dragState) return;
   const ds = dragState; dragState = null;
-  if (ds && ds.moved) {
-    suppressClickUntil = Date.now() + 200;
+  try { ds.target.releasePointerCapture(ds.pointerId); } catch (_) {}
+  ds.target.removeEventListener('pointermove', onDrag);
+  ds.target.removeEventListener('pointerup', endDrag);
+  ds.target.removeEventListener('pointercancel', endDrag);
+
+  if (ds.moved) {
     try {
       await api.put(`/tables/${ds.table.id}`, { x: ds.table.x, y: ds.table.y });
-    } catch (e) { notif.toast('No se pudo guardar la posición', 'error'); }
+    } catch (err) { notif.toast('No se pudo guardar la posición', 'error'); }
+  } else {
+    // Tap/click sin arrastre → abrir editor
+    openTable(ds.table);
   }
 }
 
 function openTable(t) {
-  if (Date.now() < suppressClickUntil) return;
   editing.value = t;
   form.value = {
     name: t.name,

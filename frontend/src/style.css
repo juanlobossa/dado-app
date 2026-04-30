@@ -10,6 +10,18 @@ html, body, #app {
   height: 100%;
 }
 
+/* --- Mobile / Tablet UX --------------------------------------------------- */
+/* Eliminar el delay de 300ms entre tap y click en móviles antiguos */
+html { touch-action: manipulation; }
+/* Quita el flash azul de tap */
+* { -webkit-tap-highlight-color: transparent; }
+/* En tablet/móvil garantiza targets táctiles cómodos (44px Apple HIG) */
+@media (pointer: coarse) {
+  .btn { min-height: 44px; }
+  .input { min-height: 44px; }
+  button, [role="button"] { min-height: 40px; }
+}
+
 body {
   @apply bg-slate-50 text-slate-800 font-sans antialiased;
 }

@@ -53,4 +53,6 @@ app.listen(PORT, '0.0.0.0', () => {
   require('./services/shopify.scheduler')
     .reschedule()
     .catch((e) => console.warn('[shopify-scheduler] init falló:', e.message));
+  // Inicializar scheduler de Eventos (14:00 CL)
+  require('./services/event.scheduler').start();
 });

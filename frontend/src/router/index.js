@@ -14,6 +14,8 @@ const ClientReserve = () => import('../views/ClientReserve.vue');
 const Backups = () => import('../views/Backups.vue');
 const ShopifySettings = () => import('../views/ShopifySettings.vue');
 const MagicStock = () => import('../views/MagicStock.vue');
+const Ludoteca = () => import('../views/Ludoteca.vue');
+const Events = () => import('../views/Events.vue');
 const DashboardLayout = () => import('../layouts/DashboardLayout.vue');
 
 const routes = [
@@ -30,6 +32,8 @@ const routes = [
       { path: 'tables', component: Tables, name: 'tables', meta: { staffOnly: true } },
       { path: 'reservations', component: Reservations, name: 'reservations', meta: { staffOnly: true } },
       { path: 'magic', component: MagicStock, name: 'magic', meta: { staffOnly: true } },
+      { path: 'events', component: Events, name: 'events', meta: { staffOnly: true } },
+      { path: 'ludoteca', component: Ludoteca, name: 'ludoteca', meta: { staffOnly: true } },
       { path: 'reservar', component: ClientReserve, name: 'client-reserve', meta: { clientOnly: true } },
       { path: 'users', component: Users, name: 'users', meta: { adminOnly: true } },
       { path: 'logs', component: Logs, name: 'logs', meta: { adminOnly: true } },

@@ -11,5 +11,7 @@ router.use('/reservations', require('./reservation.routes'));
 router.use('/backup', require('./backup.routes'));
 router.use('/shopify', require('./shopify.routes'));
 router.use('/magic', require('./magic.routes'));
+router.use('/ludoteca', require('./ludoteca.routes'));
+router.use('/events', require('./event.routes'));
 
 module.exports = router;

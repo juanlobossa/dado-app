@@ -66,9 +66,17 @@
         </div>
         <div>
           <label class="label">Método de pago</label>
-          <select v-model="paymentMethod" class="input">
-            <option v-for="m in PAYMENT_METHODS" :key="m.value" :value="m.value">{{ m.label }}</option>
-          </select>
+          <div class="grid grid-cols-3 gap-2">
+            <button v-for="m in PAY_BUTTONS" :key="m.value" type="button"
+                    @click="paymentMethod = m.value"
+                    class="rounded-lg border-2 py-3 px-2 flex flex-col items-center gap-1 transition active:scale-95"
+                    :class="paymentMethod === m.value
+                      ? 'border-brand-600 bg-brand-50 dark:bg-brand-900/30 ring-2 ring-brand-500/40 shadow'
+                      : 'border-slate-200 dark:border-slate-600 hover:border-brand-400'">
+              <span class="text-2xl">{{ m.icon }}</span>
+              <span class="text-xs font-medium">{{ m.label }}</span>
+            </button>
+          </div>
         </div>
 
         <!-- Calculador de vuelto (solo efectivo) -->
@@ -120,6 +128,13 @@ import { useCartStore } from '../stores/cart';
 import { useNotifStore } from '../stores/notif';
 import { generateInvoicePdf } from '../utils/pdf';
 import { formatMoney, PAYMENT_METHODS } from '../utils/format';
+
+// 3 métodos principales mostrados como botones grandes (compatibles con backend)
+const PAY_BUTTONS = [
+  { value: 'CASH',     icon: '💵', label: 'Efectivo' },
+  { value: 'DEBIT',    icon: '💳', label: 'Tarjeta' },
+  { value: 'TRANSFER', icon: '🔁', label: 'Transferencia' },
+];
 
 const products = ref([]);
 const categories = ref([]);

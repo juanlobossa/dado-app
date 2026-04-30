@@ -1,5 +1,18 @@
 <template>
   <div class="space-y-6">
+    <!-- Accesos rápidos -->
+    <div>
+      <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-3">Accesos rápidos</h3>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
+        <router-link v-for="m in modules" :key="m.to" :to="m.to"
+                     class="card p-4 flex flex-col items-center justify-center text-center gap-2 hover:shadow-lg hover:-translate-y-0.5 transition active:scale-95"
+                     :style="{ borderTop: `3px solid ${m.color}` }">
+          <span class="text-3xl sm:text-4xl">{{ m.icon }}</span>
+          <span class="text-xs sm:text-sm font-medium leading-tight">{{ m.label }}</span>
+        </router-link>
+      </div>
+    </div>
+
     <!-- KPIs -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <KpiCard title="Ventas hoy" :value="formatMoney(summary?.today.total)" :sub="`${summary?.today.count || 0} ventas`" icon="💰" tone="green" />
@@ -56,8 +69,28 @@ import { Chart, Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale, 
 import { Line, Bar, Doughnut } from 'vue-chartjs';
 import KpiCard from '../components/KpiCard.vue';
 import { formatMoney } from '../utils/format';
+import { useAuthStore } from '../stores/auth';
 
 Chart.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale, PointElement, LineElement, ArcElement, Filler);
+
+const auth = useAuthStore();
+
+const allModules = [
+  { to: '/sales',          icon: '🛒', label: 'Punto de Venta',  color: '#22c55e', staff: true },
+  { to: '/sales/history',  icon: '📜', label: 'Historial Ventas', color: '#0ea5e9', staff: true },
+  { to: '/products',       icon: '📦', label: 'Productos',       color: '#f59e0b', staff: true },
+  { to: '/tables',         icon: '🗺️', label: 'Mesas',           color: '#ef4444', staff: true },
+  { to: '/reservations',   icon: '📅', label: 'Reservas',        color: '#8b5cf6', staff: true },
+  { to: '/ludoteca',       icon: '🎲', label: 'Ludoteca',        color: '#6b3f1f', staff: true },
+  { to: '/magic',          icon: '🃏', label: 'Cartas Magic',    color: '#06b6d4', staff: true },
+  { to: '/users',          icon: '👥', label: 'Usuarios',        color: '#64748b', admin: true },
+  { to: '/backups',        icon: '💾', label: 'Backups',         color: '#10b981', admin: true },
+  { to: '/shopify',        icon: '🛍️', label: 'Shopify',         color: '#95bf47', admin: true },
+];
+
+const modules = computed(() =>
+  allModules.filter((m) => (m.admin ? auth.isAdmin : m.staff ? auth.isStaff : true))
+);
 
 const summary = ref(null);
 const daily = ref([]);

@@ -40,6 +40,7 @@ model Product {
   name        String
   description String?
   price       Float
+  cost        Float?   // valor neto / costo de adquisición (sin IVA o costo unitario)
   stock       Int      @default(0)
   lowStock    Int      @default(5) // umbral de alerta
   image       String?  // ruta relativa en /uploads
@@ -168,6 +169,80 @@ model MagicCard {
   @@unique([scryfallId, foil, condition, lang], name: "uniq_variant")
   @@index([name])
   @@index([setCode])
+}
+
+// =============================================================================
+// LUDOTECA - sistema de préstamo de juegos de mesa
+// LudotecaGame: ficha del juego (catálogo)
+// LudotecaCopy: cada copia física, identificada por código único (ej: CATAN-01)
+// Loan: registro del préstamo a una persona, abierto o devuelto.
+// =============================================================================
+model LudotecaGame {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  image       String?  // ruta /uploads
+  minPlayers  Int?
+  maxPlayers  Int?
+  durationMin Int?
+  category    String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  copies      LudotecaCopy[]
+}
+
+model LudotecaCopy {
+  id        Int      @id @default(autoincrement())
+  gameId    Int
+  game      LudotecaGame @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  code      String   @unique          // ej: "CATAN-01"
+  condition String   @default("GOOD")  // GOOD | FAIR | DAMAGED | LOST
+  status    String   @default("AVAILABLE") // AVAILABLE | LOANED | MAINTENANCE | LOST
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  loans     Loan[]
+}
+
+model Loan {
+  id            Int      @id @default(autoincrement())
+  copyId        Int
+  copy          LudotecaCopy @relation(fields: [copyId], references: [id])
+  customerName  String
+  customerDoc   String?                       // RUT u otro documento
+  customerPhone String?
+  loanedAt      DateTime @default(now())
+  dueAt         DateTime?
+  returnedAt    DateTime?
+  observations  String?
+  status        String   @default("ACTIVE")    // ACTIVE | RETURNED
+  createdBy     Int?                            // userId del staff
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([status])
+  @@index([copyId])
+}
+
+model Event {
+  id          Int      @id @default(autoincrement())
+  title       String
+  startAt     DateTime // fecha y hora del evento
+  endAt       DateTime? // fin opcional
+  location    String?  // Sala A, Mesa 3, etc.
+  description String?
+  allDay      Boolean  @default(false)
+  color       String?  // hex color tag opcional (ej: #ef4444)
+  notifiedAt  DateTime? // última vez que se notificó por cron
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([startAt])
+  @@index([active, startAt])
 }
 
 model ActivityLog {

@@ -31,6 +31,7 @@
             <th class="px-4 py-3">Imagen</th>
             <th class="px-4 py-3">Nombre</th>
             <th class="px-4 py-3">Categoría</th>
+            <th class="px-4 py-3 text-right">Neto</th>
             <th class="px-4 py-3 text-right">Precio</th>
             <th class="px-4 py-3 text-center">Stock</th>
             <th class="px-4 py-3"></th>
@@ -47,7 +48,11 @@
               <p class="text-xs text-slate-500 truncate max-w-xs">{{ p.description }}</p>
             </td>
             <td class="px-4 py-2">{{ p.category?.name || '—' }}</td>
-            <td class="px-4 py-2 text-right">{{ formatMoney(p.price) }}</td>
+            <td class="px-4 py-2 text-right text-slate-500">{{ p.cost != null ? formatMoney(p.cost) : '—' }}</td>
+            <td class="px-4 py-2 text-right font-medium">
+              {{ formatMoney(p.price) }}
+              <span v-if="p.cost && p.price > p.cost" class="block text-[10px] text-green-600">+{{ Math.round(((p.price - p.cost) / p.cost) * 100) }}%</span>
+            </td>
             <td class="px-4 py-2 text-center">
               <span class="badge" :class="p.stock <= p.lowStock ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300' : 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300'">
                 {{ p.stock }}
@@ -60,7 +65,7 @@
               <button v-if="auth.isAdmin" class="btn-ghost px-2 py-1 text-sm text-red-600" @click="remove(p)">🗑️</button>
             </td>
           </tr>
-          <tr v-if="!filtered.length"><td colspan="6" class="text-center text-slate-500 py-8">Sin productos</td></tr>
+          <tr v-if="!filtered.length"><td colspan="7" class="text-center text-slate-500 py-8">Sin productos</td></tr>
         </tbody>
       </table>
     </div>
@@ -78,8 +83,16 @@
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="label">Precio *</label>
+            <label class="label">Valor neto (costo)</label>
+            <input v-model.number="form.cost" type="number" min="0" step="0.01" class="input" placeholder="opcional" />
+            <p class="text-xs text-slate-500 mt-1">Lo que pagaste / costo unitario.</p>
+          </div>
+          <div>
+            <label class="label">Precio venta *</label>
             <input v-model.number="form.price" type="number" min="0" step="0.01" class="input" required />
+            <p v-if="form.cost && form.price > form.cost" class="text-xs text-green-600 mt-1">
+              Margen: +{{ formatMoney(form.price - form.cost) }} ({{ Math.round(((form.price - form.cost) / form.cost) * 100) }}%)
+            </p>
           </div>
           <div>
             <label class="label">Stock *</label>
@@ -133,7 +146,7 @@ const saving = ref(false);
 const fileInput = ref(null);
 const form = ref(emptyForm());
 
-function emptyForm() { return { name: '', description: '', price: 0, stock: 0, lowStock: 5, categoryId: null }; }
+function emptyForm() { return { name: '', description: '', price: 0, cost: null, stock: 0, lowStock: 5, categoryId: null }; }
 
 const filtered = computed(() => {
   return products.value.filter((p) => {
@@ -156,7 +169,7 @@ async function load() {
 function openCreate() { editing.value = null; form.value = emptyForm(); showForm.value = true; }
 function openEdit(p) {
   editing.value = p;
-  form.value = { name: p.name, description: p.description || '', price: p.price, stock: p.stock, lowStock: p.lowStock, categoryId: p.categoryId };
+  form.value = { name: p.name, description: p.description || '', price: p.price, cost: p.cost ?? null, stock: p.stock, lowStock: p.lowStock, categoryId: p.categoryId };
   showForm.value = true;
 }
 
